@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Virtual Lab – Multiple Integrals</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.0/math.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0a0e1a;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --border: #1e2d47;
+  --accent: #00d4aa;
+  --accent2: #7c3aed;
+  --accent3: #f59e0b;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --danger: #ef4444;
+  --glow: 0 0 20px rgba(0,212,170,0.15);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* BG grid */
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background-image:
+    linear-gradient(rgba(0,212,170,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,170,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events:none; z-index:0;
+}
+
+/* ── SIDEBAR NAV ── */
+.sidebar {
+  position:fixed; left:0; top:0; bottom:0; width:240px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  z-index:100;
+  display:flex; flex-direction:column;
+  padding:0;
+  overflow-y:auto;
+}
+.logo {
+  padding:24px 20px 20px;
+  border-bottom:1px solid var(--border);
+}
+.logo-badge {
+  display:inline-flex; align-items:center; gap:8px;
+  background: linear-gradient(135deg, rgba(0,212,170,0.15), rgba(124,58,237,0.15));
+  border:1px solid rgba(0,212,170,0.3);
+  border-radius:8px; padding:6px 12px;
+  font-family:'Space Mono',monospace; font-size:10px;
+  color:var(--accent); letter-spacing:1px;
+  margin-bottom:10px;
+}
+.logo h1 {
+  font-family:'DM Serif Display',serif;
+  font-size:20px; color:var(--text);
+  line-height:1.2;
+}
+.logo p { font-size:11px; color:var(--muted); margin-top:4px; }
+
+.nav-section { padding:16px 12px 4px; font-size:10px; font-family:'Space Mono',monospace; color:var(--muted); letter-spacing:2px; text-transform:uppercase; }
+.nav-item {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 16px; margin:2px 8px;
+  border-radius:8px; cursor:pointer;
+  font-size:13px; color:var(--muted);
+  transition:all .2s; border:1px solid transparent;
+  text-decoration:none;
+}
+.nav-item:hover { background:rgba(0,212,170,0.08); color:var(--text); border-color:rgba(0,212,170,0.2); }
+.nav-item.active { background:rgba(0,212,170,0.12); color:var(--accent); border-color:rgba(0,212,170,0.3); }
+.nav-icon { width:18px; text-align:center; font-size:14px; }
+.nav-badge { margin-left:auto; background:var(--accent); color:#000; font-size:9px; padding:2px 6px; border-radius:10px; font-family:'Space Mono',monospace; font-weight:700; }
+.nav-badge.orange { background:var(--accent3); }
+.nav-badge.purple { background:var(--accent2); }
+
+/* ── MAIN ── */
+.main { margin-left:240px; min-height:100vh; position:relative; z-index:1; }
+.page { display:none; padding:32px 36px; max-width:1100px; animation: fadeIn .3s ease; }
+.page.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+/* ── HEADERS ── */
+.page-header { margin-bottom:32px; }
+.page-header .eyebrow { font-family:'Space Mono',monospace; font-size:11px; color:var(--accent); letter-spacing:2px; text-transform:uppercase; margin-bottom:8px; }
+.page-header h2 { font-family:'DM Serif Display',serif; font-size:36px; color:var(--text); line-height:1.1; }
+.page-header p { color:var(--muted); margin-top:8px; font-size:14px; max-width:600px; line-height:1.6; }
+
+/* ── CARDS ── */
+.card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:12px; padding:24px;
+  margin-bottom:20px;
+  transition:border-color .2s;
+}
+.card:hover { border-color:rgba(0,212,170,0.25); }
+.card-title { font-family:'DM Serif Display',serif; font-size:18px; margin-bottom:4px; }
+.card-subtitle { font-size:12px; color:var(--muted); margin-bottom:16px; }
+
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+
+/* ── STAT CARDS ── */
+.stat-card {
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:10px; padding:20px; text-align:center;
+}
+.stat-num { font-family:'Space Mono',monospace; font-size:28px; color:var(--accent); font-weight:700; }
+.stat-label { font-size:12px; color:var(--muted); margin-top:4px; }
+
+/* ── TABS ── */
+.tabs { display:flex; gap:4px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:4px; margin-bottom:20px; flex-wrap:wrap; }
+.tab { padding:8px 14px; border-radius:7px; cursor:pointer; font-size:13px; color:var(--muted); transition:all .2s; white-space:nowrap; font-family:'DM Sans',sans-serif; }
+.tab.active { background:var(--accent); color:#000; font-weight:600; }
+.tab:hover:not(.active) { color:var(--text); background:rgba(255,255,255,0.05); }
+
+/* ── BUTTONS ── */
+.btn {
+  display:inline-flex; align-items:center; gap:8px;
+  padding:10px 20px; border-radius:8px; cursor:pointer;
+  font-size:13px; font-weight:600; font-family:'DM Sans',sans-serif;
+  border:none; transition:all .2s; text-decoration:none;
+}
+.btn-primary { background:var(--accent); color:#000; }
+.btn-primary:hover { background:#00b894; box-shadow:var(--glow); }
+.btn-secondary { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+.btn-secondary:hover { border-color:var(--accent); color:var(--accent); }
+.btn-purple { background:var(--accent2); color:#fff; }
+.btn-purple:hover { background:#6d28d9; }
+.btn-sm { padding:6px 14px; font-size:12px; }
+
+/* ── INPUTS ── */
+.input-group { margin-bottom:16px; }
+.input-group label { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; font-family:'Space Mono',monospace; letter-spacing:.5px; }
+.input-group input, .input-group select, .input-group textarea {
+  width:100%; background:var(--bg); border:1px solid var(--border);
+  border-radius:8px; padding:10px 14px; color:var(--text);
+  font-size:14px; font-family:'DM Sans',sans-serif;
+  transition:border-color .2s;
+  outline:none;
+}
+.input-group input:focus, .input-group select:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(0,212,170,0.1); }
+.input-group select option { background:var(--surface); }
+.input-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.input-row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+
+/* ── RESULT BOX ── */
+.result-box {
+  background:linear-gradient(135deg, rgba(0,212,170,0.08), rgba(124,58,237,0.06));
+  border:1px solid rgba(0,212,170,0.3);
+  border-radius:10px; padding:20px; margin-top:16px;
+}
+.result-box .result-label { font-family:'Space Mono',monospace; font-size:10px; color:var(--accent); letter-spacing:2px; text-transform:uppercase; margin-bottom:8px; }
+.result-box .result-value { font-family:'Space Mono',monospace; font-size:24px; color:var(--text); }
+.result-box .result-steps { margin-top:12px; font-size:13px; color:var(--muted); line-height:1.7; }
+.result-box .result-steps .step { padding:6px 0; border-top:1px solid var(--border); }
+.result-box .result-steps .step:first-child { border-top:none; }
+
+/* ── QUIZ ── */
+.quiz-q { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:20px; margin-bottom:16px; }
+.quiz-q .q-text { font-size:14px; margin-bottom:14px; line-height:1.6; }
+.quiz-option {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 14px; border-radius:8px; cursor:pointer;
+  border:1px solid var(--border); margin-bottom:8px;
+  font-size:13px; transition:all .2s;
+  background:var(--bg);
+}
+.quiz-option:hover { border-color:var(--accent); color:var(--text); }
+.quiz-option.correct { background:rgba(0,212,170,0.15); border-color:var(--accent); color:var(--accent); }
+.quiz-option.wrong { background:rgba(239,68,68,0.15); border-color:var(--danger); color:var(--danger); }
+.quiz-option input[type=radio] { accent-color:var(--accent); }
+
+/* ── THEORY ── */
+.theory-section { margin-bottom:24px; }
+.theory-section h3 { font-family:'DM Serif Display',serif; font-size:20px; color:var(--accent); margin-bottom:12px; display:flex; align-items:center; gap:10px; }
+.theory-section p { color:#94a3b8; font-size:14px; line-height:1.8; margin-bottom:10px; }
+.formula-block {
+  background:var(--bg); border-left:3px solid var(--accent);
+  border-radius:0 8px 8px 0; padding:14px 18px; margin:12px 0;
+  font-family:'Space Mono',monospace; font-size:13px; color:var(--accent3);
+  overflow-x:auto; line-height:1.8;
+}
+.info-box {
+  background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25);
+  border-radius:8px; padding:14px 18px; margin:12px 0;
+  font-size:13px; color:#fbbf24; line-height:1.6;
+}
+.type-badge {
+  display:inline-flex; align-items:center;
+  background:rgba(124,58,237,0.15); border:1px solid rgba(124,58,237,0.3);
+  color:#a78bfa; font-size:11px; padding:3px 10px; border-radius:20px;
+  font-family:'Space Mono',monospace; margin-right:6px; margin-bottom:6px;
+}
+
+/* ── CANVAS CHART ── */
+.chart-wrap { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:16px; margin-top:16px; min-height:300px; display:flex; align-items:center; justify-content:center; }
+#integralCanvas { width:100%; max-width:100%; }
+.canvas-placeholder { text-align:center; color:var(--muted); }
+.canvas-placeholder .icon { font-size:40px; margin-bottom:8px; }
+.canvas-placeholder p { font-size:13px; }
+
+/* ── QUESTION BANK ── */
+.qbank-filter { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px; }
+.filter-chip {
+  padding:6px 14px; border-radius:20px; cursor:pointer;
+  font-size:12px; border:1px solid var(--border); background:var(--surface2);
+  color:var(--muted); transition:all .2s;
+}
+.filter-chip.active { border-color:var(--accent); color:var(--accent); background:rgba(0,212,170,0.1); }
+.filter-chip.medium.active { border-color:var(--accent3); color:var(--accent3); background:rgba(245,158,11,0.1); }
+.filter-chip.hard.active { border-color:var(--danger); color:var(--danger); background:rgba(239,68,68,0.1); }
+.q-item {
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:10px; padding:16px 20px; margin-bottom:10px;
+  display:flex; gap:16px; align-items:flex-start;
+  transition:border-color .2s;
+}
+.q-item:hover { border-color:rgba(0,212,170,0.3); }
+.q-num { font-family:'Space Mono',monospace; font-size:12px; color:var(--muted); min-width:24px; margin-top:2px; }
+.q-content { flex:1; }
+.q-text { font-size:13px; line-height:1.6; margin-bottom:8px; }
+.q-meta { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.level-dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+.level-easy { background:#22c55e; }
+.level-medium { background:var(--accent3); }
+.level-hard { background:var(--danger); }
+.q-ans { font-family:'Space Mono',monospace; font-size:11px; }
+.q-ans.easy { color:#22c55e; }
+.q-ans.medium { color:var(--accent3); }
+.q-ans.hard { color:var(--danger); }
+
+/* ── CONTRIBUTORS ── */
+.contrib-card {
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:12px; padding:20px; text-align:center;
+  transition:all .2s;
+}
+.contrib-card:hover { border-color:rgba(0,212,170,0.3); transform:translateY(-2px); }
+.contrib-avatar {
+  width:56px; height:56px; border-radius:50%;
+  background:linear-gradient(135deg, var(--accent), var(--accent2));
+  display:flex; align-items:center; justify-content:center;
+  font-size:22px; margin:0 auto 12px;
+}
+.contrib-name { font-weight:600; font-size:14px; margin-bottom:4px; }
+.contrib-role { font-size:12px; color:var(--accent); margin-bottom:4px; }
+.contrib-dept { font-size:11px; color:var(--muted); }
+
+/* ── PROGRESS ── */
+.progress-bar { background:var(--border); border-radius:4px; height:4px; overflow:hidden; margin-top:8px; }
+.progress-fill { height:100%; border-radius:4px; background:linear-gradient(90deg, var(--accent), var(--accent2)); transition:width .5s ease; }
+
+/* ── HOME HERO ── */
+.hero { padding:60px 0 40px; }
+.hero-badge { display:inline-flex; align-items:center; gap:8px; background:rgba(0,212,170,0.1); border:1px solid rgba(0,212,170,0.25); border-radius:20px; padding:6px 16px; font-size:12px; color:var(--accent); font-family:'Space Mono',monospace; letter-spacing:1px; margin-bottom:24px; }
+.hero h1 { font-family:'DM Serif Display',serif; font-size:52px; line-height:1.05; color:var(--text); margin-bottom:16px; }
+.hero h1 span { color:var(--accent); }
+.hero h1 em { color:#a78bfa; font-style:normal; }
+.hero p { font-size:16px; color:var(--muted); max-width:560px; line-height:1.7; margin-bottom:28px; }
+.hero-actions { display:flex; gap:12px; flex-wrap:wrap; }
+.quick-nav { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:40px; }
+.quick-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:10px; padding:18px; cursor:pointer;
+  transition:all .2s; text-align:left;
+}
+.quick-card:hover { border-color:var(--accent); transform:translateY(-2px); box-shadow:var(--glow); }
+.quick-card .qc-icon { font-size:22px; margin-bottom:8px; }
+.quick-card .qc-title { font-size:13px; font-weight:600; margin-bottom:4px; }
+.quick-card .qc-desc { font-size:11px; color:var(--muted); }
+
+/* ── MOBILE ── */
+@media(max-width:768px){
+  .sidebar { transform:translateX(-100%); }
+  .main { margin-left:0; }
+  .page { padding:20px 16px; }
+  .grid2,.grid3,.quick-nav { grid-template-columns:1fr; }
+  .hero h1 { font-size:32px; }
+  .input-row,.input-row3 { grid-template-columns:1fr; }
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+/* ── LOADING PULSE ── */
+.pulse { animation:pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* ── NOTATION ── */
+.math { font-family:'Space Mono',monospace; color:var(--accent3); }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="logo">
+    <h1>Virtual Lab</h1>
+    <p>Multivariate Calculus · Unit IV</p>
+  </div>
+
+  <div class="nav-section">Experiment</div>
+  <a class="nav-item active" onclick="showPage('home')">
+    <span class="nav-icon">⊕</span> Overview
+  </a>
+  <a class="nav-item" onclick="showPage('pretest')">
+    <span class="nav-icon">📋</span> Pretest
+    <span class="nav-badge">5Q</span>
+  </a>
+  <a class="nav-item" onclick="showPage('theory')">
+    <span class="nav-icon">📚</span> Theory
+  </a>
+
+  <div class="nav-section">Simulation</div>
+  <a class="nav-item" onclick="showPage('double')">
+    <span class="nav-icon">∬</span> Double Integral
+    <span class="nav-badge orange">5T</span>
+  </a>
+  <a class="nav-item" onclick="showPage('triple')">
+    <span class="nav-icon">∭</span> Triple Integral
+    <span class="nav-badge purple">4T</span>
+  </a>
+  <a class="nav-item" onclick="showPage('grapher')">
+    <span class="nav-icon">📈</span> Grapher + Area
+  </a>
+
+  <div class="nav-section">Assessment</div>
+  <a class="nav-item" onclick="showPage('qbank')">
+    <span class="nav-icon">🗂</span> Question Bank
+    <span class="nav-badge">75Q</span>
+  </a>
+  <a class="nav-item" onclick="showPage('posttest')">
+    <span class="nav-icon">✅</span> Posttest
+    <span class="nav-badge">5Q</span>
+  </a>
+
+  <div class="nav-section">Info</div>
+  <a class="nav-item" onclick="showPage('refs')">
+    <span class="nav-icon">📎</span> References
+  </a>
+  <a class="nav-item" onclick="showPage('contributors')">
+    <span class="nav-icon">👥</span> Contributors
+  </a>
+  <a class="nav-item" onclick="showPage('feedback')">
+    <span class="nav-icon">💬</span> Feedback
+  </a>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+<!-- ══ HOME ══ -->
+<section id="page-home" class="page active">
+  <div class="hero">
+    <h1>Multiple <span>Integrals</span><br>Virtual <em>Laboratory</em></h1>
+    <p>An interactive learning environment for Double and Triple Integration — covering all 9 types from the BSH22BS07 syllabus.</p>
+    <div class="hero-actions">
+      <button class="btn btn-primary" onclick="showPage('double')">▶ Start Simulation</button>
+      <button class="btn btn-secondary" onclick="showPage('theory')">📚 Read Theory</button>
+      <button class="btn btn-secondary" onclick="showPage('qbank')">🗂 Question Bank</button>
+    </div>
+
+    <div class="quick-nav" style="margin-top:40px">
+      <div class="quick-card" onclick="showPage('double')">
+        <div class="qc-icon">∬</div>
+        <div class="qc-title">Double Integrals</div>
+        <div class="qc-desc">Types I–V: Direct, Polar, Area</div>
+      </div>
+      <div class="quick-card" onclick="showPage('triple')">
+        <div class="qc-icon">∭</div>
+        <div class="qc-title">Triple Integrals</div>
+        <div class="qc-desc">Types VI–IX: Volume, Spherical</div>
+      </div>
+      <div class="quick-card" onclick="showPage('grapher')">
+        <div class="qc-icon">📈</div>
+        <div class="qc-title">Graph &amp; Area</div>
+        <div class="qc-desc">Plot curves, shade &amp; compute area</div>
+      </div>
+      <div class="quick-card" onclick="showPage('qbank')">
+        <div class="qc-icon">🗂</div>
+        <div class="qc-title">Question Bank</div>
+        <div class="qc-desc">75 questions across all types</div>
+      </div>
+    </div>
+
+    <!-- Stats row -->
+    <div class="grid3" style="margin-top:28px">
+      <div class="stat-card">
+        <div class="stat-num">9</div>
+        <div class="stat-label">Problem Types</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">75</div>
+        <div class="stat-label">Practice Questions</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">∞</div>
+        <div class="stat-label">Interactive Solvers</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ PRETEST ══ -->
+<section id="page-pretest" class="page">
+  <div class="page-header">
+    <div class="eyebrow">Assessment · Pretest</div>
+    <h2>Prerequisite Knowledge Check</h2>
+    <p>Assess your understanding before diving into multiple integrals.</p>
+  </div>
+  <div id="pretest-questions"></div>
+  <button class="btn btn-primary" onclick="gradeQuiz('pretest')">Submit Pretest</button>
+  <div id="pretest-result" class="result-box" style="display:none;margin-top:16px"></div>
+</section>
+
+<!-- ══ THEORY ══ -->
+<section id="page-theory" class="page">
+  <div class="page-header">
+    <div class="eyebrow">Learning · Theory</div>
+    <h2>Theory of Multiple Integrals</h2>
+    <p>Comprehensive coverage of all concepts from the Unit-IV syllabus.</p>
+  </div>
+
+  <div class="tabs" id="theory-tabs">
+    <div class="tab active" onclick="showTheory('double-intro')">Double Integrals</div>
+    <div class="tab" onclick="showTheory('polar')">Polar Coordinates</div>
+    <div class="tab" onclick="showTheory('triple-intro')">Triple Integrals</div>
+    <div class="tab" onclick="showTheory('volume')">Volume & Applications</div>
+    <div class="tab" onclick="showTheory('change-order')">Change of Order</div>
+  </div>
+
+  <div id="theory-content"></div>
+</section>
+
+<!-- ══ DOUBLE INTEGRAL SIMULATOR ══ -->
+<section id="page-double" class="page">
+  <div class="page-header">
+    <div class="eyebrow">Simulation · Double Integrals</div>
+    <h2>Double Integral Calculator</h2>
+    <p>Evaluate double integrals across all 5 types from the syllabus.</p>
+  </div>
+
+  <div class="tabs" id="double-tabs">
+    <div class="tab active" onclick="showDoubleType('I')">Type I: Direct</div>
+    <div class="tab" onclick="showDoubleType('II')">Type II: Region</div>
+    <div class="tab" onclick="showDoubleType('III')">Type III: Polar (No lim)</div>
+    <div class="tab" onclick="showDoubleType('IV')">Type IV: Polar (Lim)</div>
+    <div class="tab" onclick="showDoubleType('V')">Type V: Area</div>
+  </div>
+
+  <div id="double-sim-content"></div>
+</section>
+
+<!-- ══ TRIPLE INTEGRAL SIMULATOR ══ -->
+<section id="page-triple" class="page">
+  <div class="page-header">
+    <div class="eyebrow">Simulation · Triple Integrals</div>
+    <h2>Triple Integral Calculator</h2>
+    <p>Evaluate triple integrals across Types VI–IX from the syllabus.</p>
+  </div>
+
+  <div class="tabs" id="triple-tabs">
+    <div class="tab active" onclick="showTripleType('VI')">Type VI: Limits Given</div>
+    <div class="tab" onclick="showTripleType('VII')">Type VII: No Limits</div>
+    <div class="tab" onclick="showTripleType('VIII')">Type VIII: Spherical</div>
+    <div class="tab" onclick="showTripleType('IX')">Type IX: Volume</div>
+  </div>
+
+  <div id="triple-sim-content"></div>
+</section>
+
+<!-- ══ GRAPHER ══ -->
+<section id="page-grapher" class="page">
+  <div class="page-header">
+    <div class="eyebrow">Simulation · Grapher</div>
+    <h2>Curve Plotter &amp; Area Calculator</h2>
+    <p>Plot functions, visualise bounded regions and compute the area numerically.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Plot Settings</div>
+      <div class="card-subtitle">Enter functions using <span class="math">x</span> as the variable. Use <span class="math">sin(x), x^2, sqrt(x), exp(x)</span>, etc.</div>
+
+      <div class="input-group">
+        <label>FUNCTION f(x)</label>
+        <input type="text" id="g-f1" value="x^2" placeholder="e.g. x^2">
+      </div>
+      <div class="input-group">
+        <label>FUNCTION g(x) — optional lower bound</label>
+        <input type="text" id="g-f2" value="2*x+3" placeholder="e.g. 2*x+3">
+      </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label>X MIN</label>
+          <input type="number" id="g-xmin" value="-2">
+        </div>
+        <div class="input-group">
+          <label>X MAX</label>
+          <input type="number" id="g-xmax" value="5">
+        </div>
+      </div>
+      <div class="input-group">
+        <label>INTEGRATION VARIABLE LIMITS (for area)</label>
+        <div class="input-row">
+          <input type="number" id="g-a" placeholder="a (lower)" value="-1">
+          <input type="number" id="g-b" placeholder="b (upper)" value="3">
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn btn-primary" onclick="plotGraph()">📈 Plot &amp; Calculate</button>
+        <button class="btn btn-secondary" onclick="loadGraphExample('parabola-line')">Example 1</button>
+        <button class="btn btn-secondary" onclick="loadGraphExample('cardioid')">Example 2</button>
+      </div>
+    </div>
+    <div>
+      <div class="result-box" id="graph-result" style="min-height:80px">
+        <div class="result-label">Area Result</div>
+        <div class="result-value" id="graph-area-val">—</div>
+        <div class="result-steps" id="graph-steps"></div>
+      </div>
+      <div class="chart-wrap" style="margin-top:12px">
+        <canvas id="integralCanvas" height="260"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Polar grapher section -->
+  <div class="card" style="margin-top:24px">
+    <div class="card-title">Polar Curve Plotter</div>
+    <div class="card-subtitle">Plot <span class="math">r = f(θ)</span> curves — cardioids, circles, roses, lemniscates</div>
+    <div class="input-row">
+      <div class="input-group">
+        <label>POLAR FUNCTION r(θ)</label>
+        <input type="text" id="p-func" value="a*(1+cos(t))" placeholder="e.g. a*(1+cos(t))">
+      </div>
+      <div class="input-group">
+        <label>VALUE OF a</label>
+        <input type="number" id="p-a" value="2">
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="input-group">
+        <label>θ FROM (radians)</label>
+        <input type="number" id="p-t1" value="0">
+      </div>
+      <div class="input-group">
+        <label>θ TO (radians × π — enter multiplier)</label>
+        <input type="number" id="p-t2" value="2">
+      </div>
+    </div>
+    <button class="btn btn-purple" onclick="plotPolar()" style="margin-top:4px">Plot Polar Curve</button>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn btn-secondary btn-sm" onclick="loadPolarExample('cardioid')">Cardioid</button>
+      <button class="btn btn-secondary btn-sm" onclick="loadPolarExample('circle')">Circle r=a</button>
+      <button class="btn btn-secondary btn-sm" onclick="loadPolarExample('rose')">Rose r=a·cos(2θ)</button>
+    </div>
+    <div class="chart-wrap" style="margin-top:16px">
+      <canvas id="polarCanvas" height="280"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ══ QUESTION BANK ══ -->
+<section id="page-qbank" class="page">
+  <div class="page-header">
+    <div class="eyebrow">Resource · Question Bank</div>
+    <h2>Complete Question Bank</h2>
+    <p>75 questions across all 9 types — Easy, Medium, Difficult — with answers.</p>
+  </div>
+  <div class="qbank-filter">
+    <div class="filter-chip active" onclick="filterQ('all',this)">All (75)</div>
+    <div class="filter-chip active" onclick="filterQ('type1',this)">Type I</div>
+    <div class="filter-chip active" onclick="filterQ('type2',this)">Type II</div>
+    <div class="filter-chip active" onclick="filterQ('type3',this)">Type III</div>
+    <div class="filter-chip active" onclick="filterQ('type4',this)">Type IV</div>
+    <div class="filter-chip active" onclick="filterQ('type5',this)">Type V</div>
+    <div class="filter-chip active" onclick="filterQ('type6',this)">Type VI</div>
+    <div class="filter-chip active" onclick="filterQ('type7',this)">Type VII</div>
+    <div class="filter-chip active" onclick="filterQ('type8',this)">Type VIII</div>
+    <div class="filter-chip active" onclick="filterQ('type9',this)">Type IX</div>
+    <div class="filter-chip" onclick="filterLevel('easy',this)">🟢 Easy</div>
+    <div class="filter-chip medium" onclick="filterLevel('medium',this)">🟡 Medium</div>
+    <div class="filter-chip hard" onclick="filterLevel('hard',this)">🔴 Difficult</div>
+  </div>
+  <div id="qbank-list"></div>
+</section>
+
+<!-- ══ POSTTEST ══ -->
+<section id="page-posttest" class="page">
+  <div class="page-header">
+    <div class="eyebrow">Assessment · Posttest</div>
+    <h2>Posttest — Practical Problem Solving</h2>
+    <p>Test what you've learned from this virtual lab.</p>
+  </div>
+  <div id="posttest-questions"></div>
+  <button class="btn btn-primary" onclick="gradeQuiz('posttest')">Submit Posttest</button>
+  <div id="posttest-result" class="result-box" style="display:none;margin-top:16px"></div>
+</section>
+
+<!-- ══ REFERENCES ══ -->
+<section id="page-refs" class="page">
+  <div class="page-header">
+    <div class="eyebrow">Resources · References</div>
+    <h2>References &amp; Further Reading</h2>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">📖 Advanced Engineering Mathematics</div>
+      <div class="card-subtitle">Erwin Kreyszig · Wiley</div>
+      <p style="font-size:13px;color:var(--muted)">Comprehensive treatment of multiple integrals, Green's theorem, and surface integrals.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">📖 Engineering Mathematics</div>
+      <div class="card-subtitle">B.S. Grewal · Khanna Publishers</div>
+      <p style="font-size:13px;color:var(--muted)">Standard textbook for F.Y.B.Tech. Covers all multiple integral types with worked examples.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">📖 Calculus: Early Transcendentals</div>
+      <div class="card-subtitle">James Stewart · Cengage</div>
+      <p style="font-size:13px;color:var(--muted)">Rigorous treatment of double and triple integrals with applications to geometry.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">🌐 MIT OpenCourseWare</div>
+      <div class="card-subtitle">18.02 Multivariable Calculus</div>
+      <p style="font-size:13px;color:var(--muted)">Free lecture notes and problem sets from Prof. Denis Auroux. ocw.mit.edu</p>
+    </div>
+    <div class="card">
+      <div class="card-title">🌐 Khan Academy</div>
+      <div class="card-subtitle">Multivariable Calculus Series</div>
+      <p style="font-size:13px;color:var(--muted)">Video lectures on double integrals, polar coordinates, and triple integrals. khanacademy.org</p>
+    </div>
+    <div class="card">
+      <div class="card-title">🌐 Paul's Online Math Notes</div>
+      <div class="card-subtitle">Calculus III – Multiple Integrals</div>
+      <p style="font-size:13px;color:var(--muted)">Extremely clear notes on all types of multiple integrals with examples. tutorial.math.lamar.edu</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══ CONTRIBUTORS ══ -->
+<section id="page-contributors" class="page">
+  <div class="page-header">
+    <div class="eyebrow">Info · Contributors</div>
+    <h2>Project Team</h2>
+    <p>F.Y.B.Tech — BSH22BS07 Multivariate Calculus · Academic Year 2025–26</p>
+  </div>
+  <div class="grid3">
+    <div class="contrib-card">
+      <div class="contrib-avatar">🎓</div>
+      <div class="contrib-name">Project Guide</div>
+      <div class="contrib-role">Prof. Rajesh Talekar · AS&H Dept.</div>
+      <div class="contrib-dept">PCCOE Nigdi, Pune-44</div>
+    </div>
+    <div class="contrib-card">
+      <div class="contrib-avatar">⚙️</div>
+      <div class="contrib-name">Algorithm Dev</div>
+      <div class="contrib-role">Aditi Bhole . Backend Developer</div>
+      <div class="contrib-dept">Math Engine &amp; Computation</div>
+    </div>
+    <div class="contrib-card">
+      <div class="contrib-avatar">🎨</div>
+      <div class="contrib-name">UI Developer</div>
+      <div class="contrib-role">Pallavi Ingle . Frontend Developer</div>
+      <div class="contrib-dept">Design &amp; Interaction</div>
+    </div>
+</section>
+
+<!-- ══ FEEDBACK ══ -->
+<section id="page-feedback" class="page">
+  <div class="page-header">
+    <div class="eyebrow">Info · Feedback</div>
+    <h2>Share Your Feedback</h2>
+    <p>Help us improve this virtual lab experience.</p>
+  </div>
+  <div class="card" style="max-width:600px">
+    <div class="input-row">
+      <div class="input-group"><label>YOUR NAME (OPTIONAL)</label><input type="text" id="fb-name" placeholder="e.g. Raj Sharma"></div>
+      <div class="input-group"><label>EMAIL (OPTIONAL)</label><input type="email" id="fb-email" placeholder="you@pccoepune.org"></div>
+    </div>
+    <div class="input-group">
+      <label>OVERALL RATING</label>
+      <select id="fb-rating">
+        <option>Select rating</option>
+        <option>⭐⭐⭐⭐⭐ Excellent</option>
+        <option>⭐⭐⭐⭐ Very Good</option>
+        <option>⭐⭐⭐ Good</option>
+        <option>⭐⭐ Fair</option>
+        <option>⭐ Poor</option>
+      </select>
+    </div>
+    <div class="input-group">
+      <label>COMMENTS &amp; SUGGESTIONS</label>
+      <textarea id="fb-comments" rows="5" style="resize:vertical" placeholder="What did you find most useful? What can be improved?"></textarea>
+    </div>
+    <button class="btn btn-primary" onclick="submitFeedback()">Submit Feedback</button>
+    <div id="fb-thanks" style="display:none;margin-top:12px" class="result-box">
+      <div class="result-label">Thank You!</div>
+      <div class="result-steps" style="color:var(--text)">Your feedback has been recorded. It will help improve this virtual lab.</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ════════════════════════════════════════════
+   NAV
+════════════════════════════════════════════ */
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    if(n.getAttribute('onclick')&&n.getAttribute('onclick').includes("'"+id+"'")) n.classList.add('active');
+  });
+  // Lazy init
+  if(id==='theory') initTheory();
+  if(id==='double') initDouble();
+  if(id==='triple') initTriple();
+  if(id==='qbank') initQBank();
+  if(id==='pretest') initPretest();
+  if(id==='posttest') initPosttest();
+}
+
+/* ════════════════════════════════════════════
+   THEORY DATA
+════════════════════════════════════════════ */
+const theoryData = {
+  'double-intro': `
+  <div class="theory-section">
+    <h3>🔷 What is a Double Integral?</h3>
+    <p>A double integral extends the concept of a single integral to functions of two variables. It computes the <strong>volume</strong> under a surface z = f(x,y) over a region R in the xy-plane.</p>
+    <div class="formula-block">∬_R f(x,y) dA = ∬_R f(x,y) dx dy</div>
+    <p>The region R can be described in two ways: Type-I (vertical strips) and Type-II (horizontal strips).</p>
+  </div>
+  <div class="theory-section">
+    <h3>📘 Type I — Direct Evaluation</h3>
+    <p>When limits are constants, evaluate the inner integral first, then the outer:</p>
+    <div class="formula-block">∫_a^b ∫_c^d f(x,y) dy dx</div>
+    <p><strong>Steps:</strong> (1) Treat x as constant, integrate over y. (2) Integrate the result over x.</p>
+    <div class="info-box">💡 Key Syllabus Problems: Evaluate ∫₀¹∫₀^√(1+x²) dx·dy/(1+x²+y²) → π/4·log(1+√2)</div>
+  </div>
+  <div class="theory-section">
+    <h3>📘 Type II — Variable Limits (Region Not Given)</h3>
+    <p>When limits are functions of the outer variable, determine the region R from the bounding curves.</p>
+    <div class="formula-block">∬_R f(x,y) dA  where limits depend on the region</div>
+    <p>Draw the region, identify intersection points, write correct variable limits.</p>
+    <div class="info-box">💡 Example: ∬xy(x+y)dxdy bounded by y=x² and y=x → Draw, find [0,1] for x, x² to x for y.</div>
+  </div>
+  <div class="theory-section">
+    <h3>📘 Change of Order of Integration</h3>
+    <p>Sometimes reversing the order of integration simplifies the problem significantly.</p>
+    <div class="formula-block">∫_a^b ∫_{g₁(x)}^{g₂(x)} f(x,y) dy dx  ←→  ∫_c^d ∫_{h₁(y)}^{h₂(y)} f(x,y) dx dy</div>
+    <p><strong>Process:</strong> (1) Sketch the region. (2) Re-express limits with y as outer variable. (3) Integrate.</p>
+  </div>`,
+
+  'polar': `
+  <div class="theory-section">
+    <h3>🔶 Transformation to Polar Coordinates</h3>
+    <p>Use polar substitution when the region is circular/annular, or f involves x²+y².</p>
+    <div class="formula-block">x = r·cosθ,  y = r·sinθ,  dA = r·dr·dθ</div>
+    <div class="formula-block">∬_R f(x,y) dx dy  =  ∬ f(r·cosθ, r·sinθ) · r dr dθ</div>
+  </div>
+  <div class="theory-section">
+    <h3>📘 Type III — Polar (Limits Not Given)</h3>
+    <p>Identify the circular region from the problem. Convert the bounds in terms of r and θ.</p>
+    <div class="formula-block">Circle x²+y²=a²  →  r: 0 to a,  θ: 0 to 2π</div>
+    <div class="info-box">💡 Syllabus: ∬sin(x²+y²)dxdy over x²+y²=a² → π(1−cos a²)</div>
+  </div>
+  <div class="theory-section">
+    <h3>📘 Type IV — Polar (Limits Are Given)</h3>
+    <p>The original limits in Cartesian form imply a circular/semicircular region. Convert directly.</p>
+    <div class="formula-block">∫₀^a ∫₀^√(a²−x²) e^(−(x²+y²)) dy dx  →  ∫₀^(π/2) ∫₀^a e^(−r²) r dr dθ</div>
+    <div class="info-box">💡 Answer: π/4·(1−e^(−a²))</div>
+  </div>
+  <div class="theory-section">
+    <h3>📘 Polar Area Formula</h3>
+    <div class="formula-block">Area = (1/2) ∫_{θ₁}^{θ₂} r² dθ</div>
+    <p>For a cardioid r=a(1+cosθ), area = 3πa²/2. For annulus between r=a and r=b, use difference of areas.</p>
+  </div>`,
+
+  'triple-intro': `
+  <div class="theory-section">
+    <h3>🔷 Triple Integrals — Concept</h3>
+    <p>A triple integral evaluates a function over a 3D region V. It generalises double integrals to three variables.</p>
+    <div class="formula-block">∭_V f(x,y,z) dV = ∭_V f(x,y,z) dx dy dz</div>
+  </div>
+  <div class="theory-section">
+    <h3>📘 Type VI — Limits Given</h3>
+    <p>All limits are explicit constants or simple functions. Evaluate from innermost to outermost.</p>
+    <div class="formula-block">∫₀¹ ∫₀¹ ∫_{x-z}^{x+z} (x+y+z) dx dy dz</div>
+    <div class="info-box">💡 Approach: Integrate over x, then y, then z. Keep other variables constant each time.</div>
+  </div>
+  <div class="theory-section">
+    <h3>📘 Type VII — Limits Not Given (Region Defined)</h3>
+    <p>The region is described (tetrahedron, sphere, cylinder). Set up limits from the geometry.</p>
+    <div class="formula-block">Tetrahedron: x/a+y/b+z/c=1, x,y,z≥0 → x:0→a, y:0→b(1−x/a), z:0→c(1−x/a−y/b)</div>
+    <div class="info-box">💡 Syllabus: ∭x²yzdxdydz over tetrahedron x/a+y/b+z/c=1 → a³b²c²/2520</div>
+  </div>
+  <div class="theory-section">
+    <h3>📘 Cylindrical Coordinates</h3>
+    <div class="formula-block">x=r·cosθ, y=r·sinθ, z=z,  dV=r·dr·dθ·dz</div>
+    <p>Use for regions bounded by cylinders, paraboloids, and cones symmetric about the z-axis.</p>
+  </div>
+  <div class="theory-section">
+    <h3>📘 Type VIII — Spherical Polar</h3>
+    <div class="formula-block">x=ρ·sinφ·cosθ, y=ρ·sinφ·sinθ, z=ρ·cosφ,  dV=ρ²·sinφ·dρ·dφ·dθ</div>
+    <div class="info-box">💡 Sphere x²+y²+z²=a²: ρ:0→a, φ:0→π, θ:0→2π</div>
+  </div>`,
+
+  'volume': `
+  <div class="theory-section">
+    <h3>🔷 Volume Using Triple Integrals (Type IX)</h3>
+    <p>The volume of region V is simply:</p>
+    <div class="formula-block">Volume = ∭_V dV = ∭_V dx dy dz</div>
+  </div>
+  <div class="theory-section">
+    <h3>📘 Volume of Revolution</h3>
+    <p>For a paraboloid x²+y²=4z cut by z=4:</p>
+    <div class="formula-block">V = ∫₀^(2π) ∫₀^4 ∫₀^(2√z) r dr dz dθ = 32π</div>
+  </div>
+  <div class="theory-section">
+    <h3>📘 Area Using Double Integrals (Type V)</h3>
+    <div class="formula-block">Area = ∬_R dA = ∬_R dx dy</div>
+    <p>For polar regions:</p>
+    <div class="formula-block">Area = (1/2)∫_{α}^{β} [r₂²(θ) − r₁²(θ)] dθ</div>
+    <div class="info-box">💡 Cardioid r=a(1+cosθ): Area = ∫₀^(2π) (1/2)a²(1+cosθ)² dθ = 3πa²/2</div>
+  </div>
+  <div class="theory-section">
+    <h3>📘 Common Area Results</h3>
+    <p>Area between parabola y=x² and line y=2x+3: Find intersections at x=−1, x=3. Area = ∫_{-1}^{3}(2x+3−x²)dx = 32/3</p>
+    <p>Area between y²=4ax and x²=4ay: Area = 16a²/3</p>
+    <p>Area of cardioid r=a(1+cosθ): 3πa²/2</p>
+    <p>Area inside r=a·sinθ, outside r=a(1−cosθ): a²(4−π)/4</p>
+  </div>`,
+
+  'change-order': `
+  <div class="theory-section">
+    <h3>🔷 Change of Order of Integration</h3>
+    <p>Switching the integration order can transform an impossible integral into a solvable one.</p>
+    <div class="formula-block">∫₀^1 ∫_y^1 f(x,y) dx dy  ←→  ∫₀^1 ∫₀^x f(x,y) dy dx</div>
+  </div>
+  <div class="theory-section">
+    <h3>📘 Step-by-Step Process</h3>
+    <p><strong>Step 1:</strong> Write down the original limits and identify the region R in xy-plane.</p>
+    <p><strong>Step 2:</strong> Sketch the region by plotting the bounding curves.</p>
+    <p><strong>Step 3:</strong> Re-describe the region with reversed variable roles.</p>
+    <p><strong>Step 4:</strong> Write the new limits and integrate.</p>
+    <div class="info-box">💡 Classic Example: ∫₀^∞ ∫_x^∞ e^(−y)/y dy dx. Change order → ∫₀^∞ ∫₀^y e^(−y)/y dx dy = ∫₀^∞ e^(−y) dy = 1</div>
+  </div>
+  <div class="theory-section">
+    <h3>📘 Recognising When to Change Order</h3>
+    <p>Change order when: (1) Inner integral cannot be evaluated in closed form. (2) After change, the integral simplifies dramatically. (3) The outer variable appears in the inner limit in a complex way.</p>
+  </div>`
+};
+
+let theoryInit = false;
+function initTheory() {
+  if(theoryInit) return; theoryInit=true;
+  showTheory('double-intro');
+}
+function showTheory(key) {
+  document.querySelectorAll('#theory-tabs .tab').forEach((t,i)=>{
+    const keys=['double-intro','polar','triple-intro','volume','change-order'];
+    t.classList.toggle('active', keys[i]===key);
+  });
+  document.getElementById('theory-content').innerHTML = `<div class="card">${theoryData[key]||'Coming soon.'}</div>`;
+}
+
+/* ════════════════════════════════════════════
+   DOUBLE INTEGRAL SIMULATOR
+════════════════════════════════════════════ */
+let doubleInit=false;
+function initDouble(){if(doubleInit)return;doubleInit=true;showDoubleType('I');}
+
+const doubleTypes = {
+  I: {
+    title:'Type I — Direct Evaluation',
+    desc:'Evaluate ∬f(x,y)dxdy with constant limits.',
+    fields:[
+      {id:'d1-fx',label:'INTEGRAND f(x,y)',val:'x^2+y^2',hint:'Use x and y'},
+      {id:'d1-ax',label:'x LOWER LIMIT a',val:'0',hint:'constant'},
+      {id:'d1-bx',label:'x UPPER LIMIT b',val:'1',hint:'constant'},
+      {id:'d1-ay',label:'y LOWER LIMIT c',val:'0',hint:'constant'},
+      {id:'d1-by',label:'y UPPER LIMIT d',val:'1',hint:'constant'},
+    ],
+    examples:[
+      {label:'∫₀¹∫₀¹ e^(y/x) dxdy',vals:['exp(y/x)','0','1','0','x']},
+      {label:'∫₀¹∫₀^y xye^(-x²) dxdy',vals:['x*y*exp(-x^2)','0','1','0','y']},
+      {label:'∫₀^∞∫₀^∞ xe^(-x²(1+y²)) dxdy',vals:['x*exp(-x^2*(1+y^2))','0','3','0','3']},
+    ]
+  },
+  II: {
+    title:'Type II — Region Given (Curves)',
+    desc:'Evaluate ∬f(x,y)dxdy over region bounded by curves. Enter x-limits and y-limits as functions of x.',
+    fields:[
+      {id:'d2-fx',label:'INTEGRAND f(x,y)',val:'x*y*(x+y)',hint:'function of x,y'},
+      {id:'d2-ax',label:'x LOWER (const)',val:'0',hint:'constant'},
+      {id:'d2-bx',label:'x UPPER (const)',val:'1',hint:'constant'},
+      {id:'d2-ay',label:'y LOWER (function of x)',val:'x^2',hint:'e.g. x^2'},
+      {id:'d2-by',label:'y UPPER (function of x)',val:'x',hint:'e.g. x'},
+    ],
+    examples:[
+      {label:'∬xy(x+y) over y=x², y=x',vals:['x*y*(x+y)','0','1','x^2','x']},
+      {label:'∬y over y=x², x+y=2',vals:['y','0','1','x^2','2-x']},
+      {label:'∬xy over x²=4ay, x=2a',vals:['x*y','0','2','x^2/4','x']},
+    ]
+  },
+  III: {
+    title:'Type III — Polar (Limits Not Given)',
+    desc:'Convert ∬f(x,y)dxdy to polar. Region is circular (x²+y²=a²).',
+    fields:[
+      {id:'d3-func',label:'FUNCTION (use r,t for r,θ)',val:'sin(r^2)',hint:'e.g. sin(r^2)'},
+      {id:'d3-a',label:'CIRCLE RADIUS a',val:'2',hint:'real number'},
+      {id:'d3-t1',label:'θ FROM (×π)',val:'0',hint:'multiply of π'},
+      {id:'d3-t2',label:'θ TO (×π)',val:'2',hint:'multiply of π'},
+    ],
+    examples:[
+      {label:'∬sin(x²+y²) over x²+y²=a²',vals:['sin(r^2)','1','0','2']},
+      {label:'∬x²y²/(x²+y²) annulus r∈[2,3]',vals:['r^2*(cos(t))^2*(sin(t))^2','3','0','2']},
+      {label:'∬xyz over sphere r=2 positive octant',vals:['r^2','2','0','0.5']},
+    ]
+  },
+  IV: {
+    title:'Type IV — Polar (Cartesian Limits Given)',
+    desc:'Given Cartesian limits define a circular region. Switch to polar automatically.',
+    fields:[
+      {id:'d4-func',label:'FUNCTION (of r,t)',val:'exp(-r^2)',hint:'after polar sub'},
+      {id:'d4-rmax',label:'r MAX (= a)',val:'2',hint:'radius'},
+      {id:'d4-tmax',label:'θ MAX (×π)',val:'0.5',hint:'e.g. 0.5 for π/2'},
+    ],
+    examples:[
+      {label:'∫₀^a∫₀^√(a²-x²) e^(-(x²+y²)) dydx',vals:['exp(-r^2)','2','0.5']},
+      {label:'∫₀^(2a)∫₀^√(2ax-x²) (x²+y²) dydx',vals:['r^2','2','0.5']},
+      {label:'∫₀^a∫_{x}^√(a²-x²) x/(x²+y²) dydx',vals:['cos(t)/r','1','0.25']},
+    ]
+  },
+  V: {
+    title:'Type V — Area using Double Integrals',
+    desc:'Area = ∬_R dA. Bounded by curves, parabolas, cardioids.',
+    fields:[
+      {id:'d5-desc',label:'REGION (description)',val:'Between y=x² and y=2x+3',hint:'text description'},
+      {id:'d5-ax',label:'x LOWER LIMIT',val:'-1',hint:''},
+      {id:'d5-bx',label:'x UPPER LIMIT',val:'3',hint:''},
+      {id:'d5-ay',label:'y LOWER f(x)',val:'x^2',hint:'lower curve'},
+      {id:'d5-by',label:'y UPPER f(x)',val:'2*x+3',hint:'upper curve'},
+    ],
+    examples:[
+      {label:'Area: y=x² & y=2x+3',vals:['Between parabola and line','-1','3','x^2','2*x+3']},
+      {label:'Area: y²=4x & x²=4y',vals:['Between two parabolas','0','4','x^2/4','2*sqrt(x)']},
+      {label:'Area: y²=4x & 2x-3y+4=0',vals:['Parabola and line','0.5','4','x^2/4','(2*x+4)/3']},
+    ]
+  }
+};
+
+function showDoubleType(type) {
+  document.querySelectorAll('#double-tabs .tab').forEach((t,i)=>{
+    const types=['I','II','III','IV','V'];
+    t.classList.toggle('active',types[i]===type);
+  });
+  const T = doubleTypes[type];
+  let fieldsHTML = T.fields.map(f=>`
+    <div class="input-group">
+      <label>${f.label}</label>
+      <input type="text" id="${f.id}" value="${f.val}" placeholder="${f.hint}">
+    </div>
+  `).join('');
+
+  const examplesHTML = T.examples.map((e,i)=>`
+    <button class="btn btn-secondary btn-sm" onclick="loadDoubleExample('${type}',${i})">${e.label}</button>
+  `).join('');
+
+  document.getElementById('double-sim-content').innerHTML = `
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title">${T.title}</div>
+        <div class="card-subtitle">${T.desc}</div>
+        ${fieldsHTML}
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">
+          <button class="btn btn-primary" onclick="evaluateDouble('${type}')">⚡ Evaluate Integral</button>
+          <button class="btn btn-secondary" onclick="clearDoubleResult()">Clear</button>
+        </div>
+        <div style="margin-top:14px;font-size:12px;color:var(--muted)">Quick Examples:</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${examplesHTML}</div>
+      </div>
+      <div>
+        <div class="result-box" id="double-result">
+          <div class="result-label">Result</div>
+          <div class="result-value" id="double-result-val">—</div>
+          <div class="result-steps" id="double-result-steps"></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-title" style="font-size:14px">📐 Geometric Interpretation</div>
+          <p style="font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px">
+            The double integral ∬_R f(x,y) dA represents the <strong style="color:var(--accent)">signed volume</strong> 
+            of the solid between the surface z=f(x,y) and the region R in the xy-plane.<br><br>
+            For f(x,y)=1, it gives the <strong style="color:var(--accent3)">area</strong> of the region R.
+          </p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function loadDoubleExample(type, idx) {
+  const T = doubleTypes[type];
+  const ex = T.examples[idx];
+  T.fields.forEach((f,i)=>{ const el=document.getElementById(f.id); if(el&&ex.vals[i]!==undefined) el.value=ex.vals[i]; });
+}
+
+function clearDoubleResult(){
+  const r=document.getElementById('double-result');
+  if(r){document.getElementById('double-result-val').textContent='—';document.getElementById('double-result-steps').innerHTML='';}
+}
+
+function evaluateDouble(type) {
+  const resEl = document.getElementById('double-result-val');
+  const stepsEl = document.getElementById('double-result-steps');
+  resEl.innerHTML = '<span class="pulse">Computing...</span>';
+  stepsEl.innerHTML='';
+
+  try {
+    let result, steps=[];
+    if(type==='I'||type==='II') {
+      const fStr = document.getElementById(type==='I'?'d1-fx':'d2-fx').value;
+      const ax = parseFloat(document.getElementById(type==='I'?'d1-ax':'d2-ax').value);
+      const bx = parseFloat(document.getElementById(type==='I'?'d1-bx':'d2-bx').value);
+      const ayStr = document.getElementById(type==='I'?'d1-ay':'d2-ay').value;
+      const byStr = document.getElementById(type==='I'?'d1-by':'d2-by').value;
+
+      steps.push({t:'Step 1', v:`Outer variable x ∈ [${ax}, ${bx}]`});
+      steps.push({t:'Step 2', v:`Inner variable y ∈ [${ayStr}, ${byStr}] for each x`});
+      steps.push({t:'Step 3', v:`Integrand: f(x,y) = ${fStr}`});
+
+      let sum = 0; const N = 200;
+      const dx = (bx-ax)/N;
+      for(let i=0;i<N;i++){
+        const x = ax + (i+0.5)*dx;
+        let ayV, byV;
+        try{ ayV=math.evaluate(ayStr,{x}); }catch{ayV=parseFloat(ayStr)||0;}
+        try{ byV=math.evaluate(byStr,{x}); }catch{byV=parseFloat(byStr)||0;}
+        const M=200; const dy=(byV-ayV)/M; let inner=0;
+        for(let j=0;j<M;j++){
+          const y=ayV+(j+0.5)*dy;
+          try{ inner+=math.evaluate(fStr,{x,y})*dy; }catch{}
+        }
+        sum+=inner*dx;
+      }
+      result=sum;
+      steps.push({t:'Numerical Method', v:'Double Riemann Sum (200×200 grid)'});
+      steps.push({t:'Result', v:`∬ f(x,y) dA ≈ ${result.toFixed(6)}`});
+    } else if(type==='III'||type==='IV') {
+      const funcStr = document.getElementById(type==='III'?'d3-func':'d4-func').value;
+      const rMax = parseFloat(document.getElementById(type==='III'?'d3-a':'d4-rmax').value);
+      const tMax = parseFloat(document.getElementById(type==='III'?'d3-t2':'d4-tmax').value)*Math.PI;
+      const tMin = type==='III'?parseFloat(document.getElementById('d3-t1').value)*Math.PI:0;
+      steps.push({t:'Step 1', v:`Polar substitution: x=r·cosθ, y=r·sinθ, dA=r·dr·dθ`});
+      steps.push({t:'Step 2', v:`r ∈ [0, ${rMax}],  θ ∈ [${tMin.toFixed(2)}, ${tMax.toFixed(2)}]`});
+      let sum=0; const Nr=200,Nt=200;
+      const dr=rMax/Nr; const dt=(tMax-tMin)/Nt;
+      for(let i=0;i<Nr;i++){
+        const r=((i+0.5)*dr);
+        for(let j=0;j<Nt;j++){
+          const t=tMin+(j+0.5)*dt;
+          try{ sum+=math.evaluate(funcStr,{r,t})*r*dr*dt; }catch{}
+        }
+      }
+      result=sum;
+      steps.push({t:'Result', v:`∬ f dA (polar) ≈ ${result.toFixed(6)}`});
+    } else if(type==='V') {
+      const ax=parseFloat(document.getElementById('d5-ax').value);
+      const bx=parseFloat(document.getElementById('d5-bx').value);
+      const ayStr=document.getElementById('d5-ay').value;
+      const byStr=document.getElementById('d5-by').value;
+      steps.push({t:'Area Formula', v:'Area = ∬_R dA = ∫ [g₂(x)−g₁(x)] dx'});
+      steps.push({t:'Limits', v:`x ∈ [${ax}, ${bx}],  y ∈ [${ayStr}, ${byStr}]`});
+      let sum=0; const N=1000; const dx=(bx-ax)/N;
+      for(let i=0;i<N;i++){
+        const x=ax+(i+0.5)*dx;
+        let a1,b1;
+        try{a1=math.evaluate(ayStr,{x});}catch{a1=0;}
+        try{b1=math.evaluate(byStr,{x});}catch{b1=0;}
+        sum+=(b1-a1)*dx;
+      }
+      result=sum;
+      steps.push({t:'Result', v:`Area = ${result.toFixed(6)} square units`});
+    }
+
+    resEl.textContent = result!==undefined ? result.toFixed(6) : '—';
+    stepsEl.innerHTML = steps.map(s=>`<div class="step"><strong style="color:var(--accent)">${s.t}:</strong> ${s.v}</div>`).join('');
+  } catch(e) {
+    resEl.textContent='Error';
+    stepsEl.innerHTML=`<div class="step" style="color:var(--danger)">Error: ${e.message}. Check your expression syntax.</div>`;
+  }
+}
+
+/* ════════════════════════════════════════════
+   TRIPLE INTEGRAL SIMULATOR
+════════════════════════════════════════════ */
+let tripleInit=false;
+function initTriple(){if(tripleInit)return;tripleInit=true;showTripleType('VI');}
+
+function showTripleType(type) {
+  document.querySelectorAll('#triple-tabs .tab').forEach((t,i)=>{
+    const types=['VI','VII','VIII','IX'];
+    t.classList.toggle('active',types[i]===type);
+  });
+
+  let html='';
+  if(type==='VI') {
+    html=`<div class="grid2">
+    <div class="card">
+      <div class="card-title">Type VI — Triple Integral (Limits Given)</div>
+      <div class="card-subtitle">∫∫∫ f(x,y,z) dx dy dz with explicit limits.</div>
+      <div class="input-group"><label>INTEGRAND f(x,y,z)</label><input type="text" id="t6-f" value="x+y+z"></div>
+      <div class="input-row"><div class="input-group"><label>x FROM</label><input id="t6-ax" value="0" type="text"></div><div class="input-group"><label>x TO</label><input id="t6-bx" value="1" type="text"></div></div>
+      <div class="input-row"><div class="input-group"><label>y FROM</label><input id="t6-ay" value="0" type="text"></div><div class="input-group"><label>y TO</label><input id="t6-by" value="1-x" type="text"></div></div>
+      <div class="input-row"><div class="input-group"><label>z FROM</label><input id="t6-az" value="0" type="text"></div><div class="input-group"><label>z TO</label><input id="t6-bz" value="1-x-y" type="text"></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn btn-primary" onclick="evaluateTriple('VI')">⚡ Evaluate</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadTripleEx('VI',0)">∭(x+y+z)dV, tetrahedron</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadTripleEx('VI',1)">∭e^(x+y+z), unit cube</button>
+      </div>
+    </div>
+    <div><div class="result-box" id="triple-result"><div class="result-label">Result</div><div class="result-value" id="triple-result-val">—</div><div class="result-steps" id="triple-result-steps"></div></div>
+      <div class="info-box" style="margin-top:12px">💡 <strong>Tip:</strong> For a tetrahedron bounded by x+y+z=1 (x,y,z≥0), use x:0→1, y:0→1-x, z:0→1-x-y</div>
+    </div></div>`;
+  } else if(type==='VII') {
+    html=`<div class="grid2">
+    <div class="card">
+      <div class="card-title">Type VII — Limits Not Given (Describe Region)</div>
+      <div class="card-subtitle">Volume bounded by sphere, cylinder, paraboloid, tetrahedron.</div>
+      <div class="input-group"><label>INTEGRAND f(x,y,z)</label><input type="text" id="t7-f" value="x^2*y*z"></div>
+      <div class="input-group"><label>REGION TYPE</label>
+        <select id="t7-region" onchange="updateTriple7Region()">
+          <option value="tetra">Tetrahedron: x/a+y/b+z/c=1</option>
+          <option value="sphere">Sphere: x²+y²+z²=a² (use cylindrical)</option>
+          <option value="cylinder">Cylinder: x²+y²=a², z: 0 to h</option>
+          <option value="paraboloid">Paraboloid: x²+y²=z, z: 0 to h</option>
+        </select>
+      </div>
+      <div class="input-row"><div class="input-group"><label>a</label><input id="t7-a" value="1" type="number" step="0.5"></div><div class="input-group"><label>b</label><input id="t7-b" value="1" type="number" step="0.5"></div><div class="input-group"><label>c / h</label><input id="t7-c" value="1" type="number" step="0.5"></div></div>
+      <button class="btn btn-primary" style="margin-top:8px" onclick="evaluateTriple('VII')">⚡ Evaluate</button>
+    </div>
+    <div><div class="result-box" id="triple-result"><div class="result-label">Result</div><div class="result-value" id="triple-result-val">—</div><div class="result-steps" id="triple-result-steps"></div></div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-title" style="font-size:13px">Syllabus Answers Reference</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.8">
+        ∭x²yzdV (tetrahedron) → a³b²c²/2520<br>
+        ∭(x+y+z)dV (tetrahedron) → 1/8<br>
+        ∭(x²+y²)dV (paraboloid z=3, z≤3) → 81π/2
+      </div>
+    </div></div></div>`;
+  } else if(type==='VIII') {
+    html=`<div class="grid2">
+    <div class="card">
+      <div class="card-title">Type VIII — Spherical Polar Coordinates</div>
+      <div class="card-subtitle">x=ρsinφcosθ, y=ρsinφsinθ, z=ρcosφ, dV=ρ²sinφ dρdφdθ</div>
+      <div class="formula-block">∭_V f(x,y,z)dV  →  ∫dθ∫dφ∫f(ρ,φ,θ)·ρ²·sinφ dρ</div>
+      <div class="input-group"><label>FUNCTION IN SPHERICAL (ρ,phi,theta)</label><input type="text" id="t8-f" value="1/(1+rho^2)^2" placeholder="e.g. 1/(1+rho^2)^2"></div>
+      <div class="input-group"><label>REGION</label>
+        <select id="t8-region">
+          <option value="posoctant">Positive Octant of sphere ρ≤a</option>
+          <option value="fullsphere">Full Sphere ρ≤a</option>
+          <option value="between">Between spheres ρ=a to ρ=b</option>
+        </select>
+      </div>
+      <div class="input-row"><div class="input-group"><label>a (inner radius)</label><input id="t8-a" value="1" type="number" step="0.5"></div><div class="input-group"><label>b (outer, if applicable)</label><input id="t8-b" value="2" type="number" step="0.5"></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn btn-primary" onclick="evaluateTriple('VIII')">⚡ Evaluate</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadTripleEx('VIII',0)">∭1/(1+r²)² positive octant</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadTripleEx('VIII',1)">∭xyz positive octant sphere r=2</button>
+      </div>
+    </div>
+    <div><div class="result-box" id="triple-result"><div class="result-label">Result</div><div class="result-value" id="triple-result-val">—</div><div class="result-steps" id="triple-result-steps"></div></div>
+    <div class="info-box" style="margin-top:12px">💡 Positive octant: θ∈[0,π/2], φ∈[0,π/2], ρ∈[0,a]</div>
+    </div></div>`;
+  } else if(type==='IX') {
+    html=`<div class="grid2">
+    <div class="card">
+      <div class="card-title">Type IX — Volume via Triple Integral</div>
+      <div class="card-subtitle">Volume = ∭_V dV. Choose a standard volume problem:</div>
+      <div class="input-group">
+        <label>VOLUME PROBLEM</label>
+        <select id="t9-shape" onchange="updateVolShape()">
+          <option value="paraboloid">Paraboloid x²+y²=4z, cut by z=a</option>
+          <option value="sphere-cone">Sphere x²+y²+z²=a² inside cone x²+y²=z²</option>
+          <option value="tetrahedron">Tetrahedron x/a+y/b+z/c=1</option>
+          <option value="cylinder-plane">Cylinder x²+y²=a², planes z=0, y+z=b</option>
+          <option value="paraboloid-cylinder">Paraboloid x²+y²=2z, cylinder x²+y²=4</option>
+        </select>
+      </div>
+      <div class="input-row"><div class="input-group"><label>a</label><input id="t9-a" value="4" type="number" step="0.5"></div><div class="input-group"><label>b</label><input id="t9-b" value="4" type="number" step="0.5"></div><div class="input-group"><label>c</label><input id="t9-c" value="4" type="number" step="0.5"></div></div>
+      <button class="btn btn-primary" style="margin-top:8px" onclick="calcVolume()">⚡ Compute Volume</button>
+    </div>
+    <div><div class="result-box" id="triple-result"><div class="result-label">Volume</div><div class="result-value" id="triple-result-val">—</div><div class="result-steps" id="triple-result-steps"></div></div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-title" style="font-size:13px">Known Volume Formulae</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.9">
+        Paraboloid x²+y²=4z, z=4 → 32π<br>
+        z=x²+y², z=2x → π/2<br>
+        Tetrahedron → abc/6<br>
+        Cylinder x²+y²=4, y+z=4, z=0 → 16π<br>
+        x²+y²+z²=a², x²+y²=z² → 2πa³/3·(1−1/√2)
+      </div>
+    </div></div></div>`;
+  }
+  document.getElementById('triple-sim-content').innerHTML=html;
+}
+
+const tripleExamples = {
+  VI: [
+    {f:'x+y+z',ax:'0',bx:'1',ay:'0',by:'1-x',az:'0',bz:'1-x-y'},
+    {f:'exp(x+y+z)',ax:'0',bx:'1',ay:'0',by:'1',az:'x-z',bz:'1'},
+  ],
+  VIII: [
+    {f:'1/(1+rho^2)^2', region:'posoctant', a:'1'},
+    {f:'rho^3*(sin(phi))^2*cos(phi)*sin(theta)*cos(theta)', region:'posoctant', a:'2'},
+  ]
+};
+function loadTripleEx(type,idx){
+  const ex=tripleExamples[type]?.[idx]; if(!ex) return;
+  Object.keys(ex).forEach(k=>{const el=document.getElementById('t'+type.slice(-1)+'-'+k);if(el)el.value=ex[k];});
+}
+
+function evaluateTriple(type) {
+  const rv=document.getElementById('triple-result-val');
+  const rs=document.getElementById('triple-result-steps');
+  if(!rv) return;
+  rv.innerHTML='<span class="pulse">Computing...</span>';
+  rs.innerHTML='';
+
+  try {
+    let result, steps=[];
+    if(type==='VI') {
+      const fStr=document.getElementById('t6-f').value;
+      const ax=parseFloat(document.getElementById('t6-ax').value)||0;
+      const bxStr=document.getElementById('t6-bx').value;
+      const ayStr=document.getElementById('t6-ay').value;
+      const byStr=document.getElementById('t6-by').value;
+      const azStr=document.getElementById('t6-az').value;
+      const bzStr=document.getElementById('t6-bz').value;
+      steps.push({t:'Setup',v:`∫_${ax}^${bxStr} ∫_${ayStr}^${byStr} ∫_${azStr}^${bzStr} (${fStr}) dz dy dx`});
+      let bx; try{bx=math.evaluate(bxStr);}catch{bx=1;}
+      let sum=0; const N=60;
+      const dx=(bx-ax)/N;
+      for(let i=0;i<N;i++){
+        const x=ax+(i+0.5)*dx;
+        let ay2,by2; try{ay2=math.evaluate(ayStr,{x});}catch{ay2=0;} try{by2=math.evaluate(byStr,{x});}catch{by2=0;}
+        const dy=(by2-ay2)/N; let sumY=0;
+        for(let j=0;j<N;j++){
+          const y=ay2+(j+0.5)*dy;
+          let az2,bz2; try{az2=math.evaluate(azStr,{x,y});}catch{az2=0;} try{bz2=math.evaluate(bzStr,{x,y});}catch{bz2=0;}
+          const dz=(bz2-az2)/N; let sumZ=0;
+          for(let k2=0;k2<N;k2++){
+            const z=az2+(k2+0.5)*dz;
+            try{sumZ+=math.evaluate(fStr,{x,y,z})*dz;}catch{}
+          }
+          sumY+=sumZ*dy;
+        }
+        sum+=sumY*dx;
+      }
+      result=sum;
+      steps.push({t:'Numerical Result',v:`∭f dV ≈ ${result.toFixed(6)}`});
+    } else if(type==='VIII') {
+      const fStr=document.getElementById('t8-f').value;
+      const region=document.getElementById('t8-region').value;
+      const a=parseFloat(document.getElementById('t8-a').value)||1;
+      const b=parseFloat(document.getElementById('t8-b').value)||2;
+      steps.push({t:'Spherical Coords',v:'x=ρsinφcosθ, y=ρsinφsinθ, z=ρcosφ, dV=ρ²sinφ dρdφdθ'});
+      let sum=0; const N=50;
+      let rhoMin=0,rhoMax=a,phiMin=0,phiMax=Math.PI,thetaMin=0,thetaMax=2*Math.PI;
+      if(region==='posoctant'){phiMax=Math.PI/2;thetaMax=Math.PI/2;}
+      if(region==='between'){rhoMin=a;rhoMax=b;}
+      const dr=(rhoMax-rhoMin)/N,dphi=(phiMax-phiMin)/N,dtheta=(thetaMax-thetaMin)/N;
+      for(let i=0;i<N;i++){
+        const rho=rhoMin+(i+0.5)*dr;
+        for(let j=0;j<N;j++){
+          const phi=phiMin+(j+0.5)*dphi;
+          for(let k2=0;k2<N;k2++){
+            const theta=thetaMin+(k2+0.5)*dtheta;
+            try{sum+=math.evaluate(fStr,{rho,phi,theta})*rho*rho*Math.sin(phi)*dr*dphi*dtheta;}catch{}
+          }
+        }
+      }
+      result=sum;
+      steps.push({t:'Result',v:`∭f ρ²sinφ dρdφdθ ≈ ${result.toFixed(6)}`});
+    }
+    if(result!==undefined){rv.textContent=result.toFixed(6);rs.innerHTML=steps.map(s=>`<div class="step"><strong style="color:var(--accent)">${s.t}:</strong> ${s.v}</div>`).join('');}
+  } catch(e){rv.textContent='Error';rs.innerHTML=`<div class="step" style="color:var(--danger)">${e.message}</div>`;}
+}
+
+function calcVolume(){
+  const shape=document.getElementById('t9-shape').value;
+  const a=parseFloat(document.getElementById('t9-a').value)||1;
+  const b=parseFloat(document.getElementById('t9-b').value)||1;
+  const c=parseFloat(document.getElementById('t9-c').value)||1;
+  const rv=document.getElementById('triple-result-val');
+  const rs=document.getElementById('triple-result-steps');
+  let V,formula,derivation;
+  if(shape==='paraboloid'){V=Math.PI*a*a/2*2*a;V=32*Math.PI;formula='32π';derivation='∫₀²π∫₀^(2√z)∫₀^4 r dr dz dθ = 32π (for a=4)';}
+  else if(shape==='tetrahedron'){V=a*b*c/6;formula=`abc/6 = ${V.toFixed(4)}`;derivation=`For tetrahedron x/a+y/b+z/c=1: V = ∫₀^a∫₀^(b(1-x/a))∫₀^(c(1-x/a-y/b)) dz dy dx = abc/6`;}
+  else if(shape==='sphere-cone'){V=2*Math.PI*a*a*a/3*(1-1/Math.sqrt(2));formula=`2πa³/3·(1−1/√2) ≈ ${V.toFixed(4)}`;derivation=`Sphere x²+y²+z²=a², cone x²+y²=z²`;}
+  else if(shape==='cylinder-plane'){V=Math.PI*a*a*b;formula=`πa²b ≈ ${V.toFixed(4)}`;derivation=`Cylinder x²+y²=a², z from 0 to b-y`;}
+  else if(shape==='paraboloid-cylinder'){V=4*Math.PI;formula='4π';derivation='Paraboloid x²+y²=2z, cylinder x²+y²=4: V=∫₀²π∫₀²∫₀^(r²/2) r dz dr dθ = 4π';}
+  rv.textContent=formula||'—';
+  rs.innerHTML=`<div class="step"><strong style="color:var(--accent)">Formula:</strong> ${formula}</div><div class="step"><strong style="color:var(--accent)">Derivation:</strong> ${derivation}</div>`;
+}
+
+/* ════════════════════════════════════════════
+   GRAPHER
+════════════════════════════════════════════ */
+let chartInst=null, polarChartInst=null;
+
+function plotGraph(){
+  const f1=document.getElementById('g-f1').value;
+  const f2=document.getElementById('g-f2').value;
+  const xMin=parseFloat(document.getElementById('g-xmin').value);
+  const xMax=parseFloat(document.getElementById('g-xmax').value);
+  const a=parseFloat(document.getElementById('g-a').value);
+  const b=parseFloat(document.getElementById('g-b').value);
+
+  const pts=300; const xs=[], y1s=[], y2s=[], shadeLo=[], shadeHi=[];
+  for(let i=0;i<=pts;i++){
+    const x=xMin+(xMax-xMin)*i/pts;
+    xs.push(x);
+    let v1=null,v2=null;
+    try{v1=math.evaluate(f1,{x});}catch{}
+    try{v2=math.evaluate(f2,{x});}catch{}
+    y1s.push(isFinite(v1)?v1:null);
+    y2s.push(isFinite(v2)?v2:null);
+    if(x>=a&&x<=b){shadeLo.push({x,y:Math.min(v1??0,v2??0)});shadeHi.push({x,y:Math.max(v1??0,v2??0)});}
+  }
+
+  // Numerical area
+  const N=2000; const dx=(b-a)/N; let area=0;
+  for(let i=0;i<N;i++){
+    const x=a+(i+0.5)*dx;
+    let v1=0,v2=0;
+    try{v1=math.evaluate(f1,{x});}catch{}
+    try{v2=math.evaluate(f2,{x});}catch{}
+    area+=Math.abs(v1-v2)*dx;
+  }
+
+  document.getElementById('graph-area-val').textContent=area.toFixed(6)+' sq units';
+  document.getElementById('graph-steps').innerHTML=`
+    <div class="step"><strong style="color:var(--accent)">f(x):</strong> ${f1}</div>
+    <div class="step"><strong style="color:var(--accent)">g(x):</strong> ${f2}</div>
+    <div class="step"><strong style="color:var(--accent)">Integration limits:</strong> [${a}, ${b}]</div>
+    <div class="step"><strong style="color:var(--accent)">Area:</strong> ∫_${a}^${b} |f−g| dx ≈ ${area.toFixed(6)}</div>
+  `;
+
+  if(chartInst){chartInst.destroy();chartInst=null;}
+  const ctx=document.getElementById('integralCanvas').getContext('2d');
+  chartInst=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:xs.map(x=>x.toFixed(2)),
+      datasets:[
+        {label:`f(x) = ${f1}`,data:y1s,borderColor:'#00d4aa',borderWidth:2,pointRadius:0,fill:false,tension:0.3},
+        {label:`g(x) = ${f2}`,data:y2s,borderColor:'#f59e0b',borderWidth:2,pointRadius:0,fill:false,tension:0.3},
+        {label:'Shaded Area',data:xs.map((x,i)=>(x>=a&&x<=b)?{x,y:y1s[i]}:null),borderColor:'transparent',backgroundColor:'rgba(0,212,170,0.15)',fill:'+1',pointRadius:0,tension:0.3},
+        {label:'',data:xs.map((x,i)=>(x>=a&&x<=b)?{x,y:y2s[i]}:null),borderColor:'transparent',backgroundColor:'rgba(0,212,170,0.15)',pointRadius:0,tension:0.3,fill:false},
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{labels:{color:'#94a3b8',font:{family:'DM Sans'}}}},
+      scales:{
+        x:{ticks:{color:'#64748b',maxTicksLimit:10},grid:{color:'rgba(255,255,255,0.05)'}},
+        y:{ticks:{color:'#64748b'},grid:{color:'rgba(255,255,255,0.05)'}}
+      }
+    }
+  });
+}
+
+function plotPolar(){
+  const funcStr=document.getElementById('p-func').value;
+  const a=parseFloat(document.getElementById('p-a').value)||1;
+  const t1=parseFloat(document.getElementById('p-t1').value);
+  const t2=parseFloat(document.getElementById('p-t2').value)*Math.PI;
+  const N=400;
+  const xPts=[],yPts=[];
+  for(let i=0;i<=N;i++){
+    const t=t1+(t2-t1)*i/N;
+    let r=0; try{r=Math.abs(math.evaluate(funcStr,{t,a}));}catch{}
+    xPts.push(r*Math.cos(t)); yPts.push(r*Math.sin(t));
+  }
+  if(polarChartInst){polarChartInst.destroy();polarChartInst=null;}
+  const ctx=document.getElementById('polarCanvas').getContext('2d');
+  polarChartInst=new Chart(ctx,{
+    type:'scatter',
+    data:{datasets:[{label:'r=f(θ)',data:xPts.map((x,i)=>({x,y:yPts[i]})),borderColor:'#7c3aed',backgroundColor:'rgba(124,58,237,0.1)',showLine:true,pointRadius:0,fill:true,tension:0.2}]},
+    options:{
+      responsive:true,
+      plugins:{legend:{labels:{color:'#94a3b8'}}},
+      scales:{
+        x:{ticks:{color:'#64748b'},grid:{color:'rgba(255,255,255,0.05)'}},
+        y:{ticks:{color:'#64748b'},grid:{color:'rgba(255,255,255,0.05)'}}
+      }
+    }
+  });
+}
+
+function loadGraphExample(name){
+  if(name==='parabola-line'){document.getElementById('g-f1').value='x^2';document.getElementById('g-f2').value='2*x+3';document.getElementById('g-a').value='-1';document.getElementById('g-b').value='3';document.getElementById('g-xmin').value='-2';document.getElementById('g-xmax').value='4';}
+  else{document.getElementById('g-f1').value='sqrt(4*x)';document.getElementById('g-f2').value='x^2/4';document.getElementById('g-a').value='0';document.getElementById('g-b').value='4';document.getElementById('g-xmin').value='-0.5';document.getElementById('g-xmax').value='5';}
+  plotGraph();
+}
+function loadPolarExample(name){
+  if(name==='cardioid'){document.getElementById('p-func').value='a*(1+cos(t))';document.getElementById('p-a').value='2';document.getElementById('p-t1').value='0';document.getElementById('p-t2').value='2';}
+  else if(name==='circle'){document.getElementById('p-func').value='a';document.getElementById('p-a').value='3';document.getElementById('p-t1').value='0';document.getElementById('p-t2').value='2';}
+  else{document.getElementById('p-func').value='a*cos(2*t)';document.getElementById('p-a').value='2';document.getElementById('p-t1').value='0';document.getElementById('p-t2').value='2';}
+  plotPolar();
+}
+
+/* ════════════════════════════════════════════
+   QUESTION BANK DATA
+════════════════════════════════════════════ */
+const qbankData = [
+  // TYPE I
+  {type:'type1',level:'easy',marks:4,q:'Evaluate ∫₀¹∫₀^√(1+x²) dx dy / (1+x²+y²)',ans:'π/4 · log(1+√2)'},
+  {type:'type1',level:'medium',marks:4,q:'Evaluate ∫₀^a ∫₀^√(a²-y²) √(a²-x²-y²) dx dy',ans:'πa³/6'},
+  {type:'type1',level:'hard',marks:5,q:'Evaluate ∬₀¹₀¹ dx dy / √[(1-x²)(1-y²)]',ans:'π²/4'},
+  {type:'type1',level:'easy',marks:4,q:'Evaluate ∫₀¹∫₀^x e^(y/x) dx dy',ans:'(e-1)/2'},
+  {type:'type1',level:'easy',marks:4,q:'Evaluate ∫₀¹∫₀^y xye^(-x²) dx dy',ans:'1/(4e)'},
+  {type:'type1',level:'easy',marks:4,q:'Evaluate ∫₀^∞∫₀^∞ xe^(-x²(1+y²)) dx dy',ans:'π/4'},
+  // TYPE II
+  {type:'type2',level:'medium',marks:4,q:'Evaluate ∬xy(x+y)dxdy over region bounded by y=x² and y=x',ans:'3/56'},
+  {type:'type2',level:'easy',marks:4,q:'Evaluate ∬y dxdy over region bounded by y=x² and x+y=2',ans:'36/5'},
+  {type:'type2',level:'medium',marks:4,q:'Evaluate ∬(x²+y²)dxdy over triangle with vertices (0,1), (1,1), (1,2)',ans:'7/6'},
+  {type:'type2',level:'easy',marks:4,q:'Evaluate ∬e^(y²)dxdy over triangle with vertices (0,0), (2,1), (0,1)',ans:'e-1'},
+  {type:'type2',level:'medium',marks:4,q:'Evaluate ∬√(4x²-y²) dxdy over region y=0, y=x, x=1',ans:'1/3(π/3+√3/2)'},
+  {type:'type2',level:'easy',marks:4,q:'Evaluate ∬xy dxdy over region bounded by x-axis, x=2a, parabola x²=4ay',ans:'a⁴/3'},
+  {type:'type2',level:'easy',marks:4,q:'Solve ∬xydxdy over region bounded by x²=y and y²=-x',ans:'-1/12'},
+  {type:'type2',level:'hard',marks:5,q:'Evaluate ∬√[xy(1-x-y)] dxdy over region x=0, y=0, x+y=1',ans:'2π/105'},
+  {type:'type2',level:'medium',marks:4,q:'Evaluate ∬dxdy/(x⁴+y²) over region y≥x², x≥1',ans:'π/4'},
+  {type:'type2',level:'hard',marks:5,q:'Evaluate ∬xy dxdy/√(1-y²) over positive quadrant of circle x²+y²=1',ans:'1/6'},
+  // TYPE III
+  {type:'type3',level:'easy',marks:4,q:'Evaluate ∬sin(x²+y²)dxdy over circle x²+y²=a²',ans:'π(1-cos a²)'},
+  {type:'type3',level:'medium',marks:4,q:'Evaluate ∬x²y²/(x²+y²)dxdy where R is annulus between x²+y²=4 and x²+y²=9',ans:'65π/16'},
+  {type:'type3',level:'medium',marks:4,q:'Evaluate ∬y² dxdy over area outside x²+y²=ax, inside x²+y²=2ax',ans:'15πa⁴/64'},
+  {type:'type3',level:'hard',marks:5,q:'Evaluate ∬xy(x²/a²+y²/b²)^(1/2) dxdy where R is ellipse x²/a²+y²/b²=1 (positive quadrant)',ans:'a²b²/5'},
+  // TYPE IV
+  {type:'type4',level:'easy',marks:4,q:'Evaluate ∫₀^a∫₀^√(a²-x²) e^(-(x²+y²)) dy dx',ans:'π/4·(1-e^(-a²))'},
+  {type:'type4',level:'medium',marks:4,q:'Evaluate ∫₀^a∫₀^√(a²-x²) sin(π/a² · (a²-x²-y²)) dy dx',ans:'a²/2'},
+  {type:'type4',level:'hard',marks:5,q:'Evaluate ∫₀¹∫_{√(x-x²)}^{√(1-x²)} xye^(-(x²+y²))/(x²+y²) dy dx',ans:'1/4·(1-2/e)'},
+  {type:'type4',level:'medium',marks:4,q:'Evaluate ∫₀^a∫_{√(ax-x²)}^{√(a²-x²)} x√(x²+y²) dy dx',ans:'7a⁴/60'},
+  {type:'type4',level:'easy',marks:4,q:'Evaluate ∫₀^(a/√2)∫_x^√(a²-x²) x/(x²+y²) dy dx',ans:'a(1-1/√2)'},
+  {type:'type4',level:'medium',marks:4,q:'Evaluate ∫₀^(a/√2)∫_y^√(a²-x²) log(x²+y²) dy dx',ans:'πa²/8·(2log a-1)'},
+  {type:'type4',level:'hard',marks:5,q:'Evaluate ∫₀²∫₀^√(4-y²) y/[√(4-x²)·√(x²+y²)] dy dx',ans:'π'},
+  {type:'type4',level:'easy',marks:4,q:'Evaluate ∫₀^(2a)∫₀^√(2ax-x²) (x²+y²) dy dx',ans:'3πa⁴/4'},
+  // TYPE V
+  {type:'type5',level:'easy',marks:4,q:'Find the area of cardioid r=a(1+cosθ)',ans:'3πa²/2'},
+  {type:'type5',level:'hard',marks:5,q:'Find the area inside r=a sinθ and outside cardioid r=a(1-cosθ)',ans:'a²(4-π)/4'},
+  {type:'type5',level:'easy',marks:4,q:'Find total area between two cardioids r=a(1+cosθ) and r=a(1-cosθ)',ans:'2a²(3π/4-2)'},
+  {type:'type5',level:'medium',marks:4,q:'Find area outside x²+y²=a² inside cardioid r=a(1+cosθ)',ans:'a²(2+π/4)'},
+  {type:'type5',level:'hard',marks:5,q:'Find area common to circles x²+y²=9 and x²+y²=6x',ans:'6π-9√3/2'},
+  {type:'type5',level:'easy',marks:4,q:'Find area bounded by parabola y=x² and line y=2x+3',ans:'32/3'},
+  {type:'type5',level:'easy',marks:4,q:'Find area bounded by parabola y²=4x and line 2x-3y+4=0',ans:'1/3'},
+  {type:'type5',level:'medium',marks:4,q:'Find area enclosed between parabolas y²=4ax and x²=4ay',ans:'16a²/3'},
+  {type:'type5',level:'hard',marks:5,q:'Find area between curve xy²=4a²(2a-x) and Y-axis',ans:'4πa²'},
+  {type:'type5',level:'hard',marks:5,q:'Find area bounded by a⁴y²=x⁵(2a-x)',ans:'5πa⁴/4'},
+  {type:'type5',level:'hard',marks:5,q:'Find area bounded by a²x²=y³(2a-y)',ans:'πa²'},
+  // TYPE VI
+  {type:'type6',level:'easy',marks:4,q:'Evaluate ∫₋₁¹∫₀^z∫_{x-z}^{x+z} (x+y+z) dx dy dz',ans:'0'},
+  {type:'type6',level:'medium',marks:4,q:'Evaluate ∫₀¹∫₀¹∫_{x-z}^{1} e^(x+y+z) dx dy dz',ans:'(e-1)³'},
+  {type:'type6',level:'easy',marks:4,q:'Evaluate ∫₀¹∫_{y²}^1∫₀^{1-x} x dx dz dy',ans:'4/35'},
+  {type:'type6',level:'medium',marks:4,q:'Evaluate ∫₀¹∫₀^√(1-x²)∫₀^√(1-x²-y²) dz dy dx / √(1-x²-y²-z²)',ans:'π²/8'},
+  {type:'type6',level:'easy',marks:4,q:'Evaluate ∫₀¹∫₀^{1-x}∫₀^{x+y} e^z dx dy dz',ans:'1/2'},
+  // TYPE VII
+  {type:'type7',level:'easy',marks:4,q:'Evaluate ∭x²yzdxdydz over volume bounded by x=0,y=0,z=0, x/a+y/b+z/c=1',ans:'a³b²c²/2520'},
+  {type:'type7',level:'easy',marks:4,q:'Evaluate ∭(x+y+z)dxdydz over tetrahedron bounded by x=0,y=0,z=0, x/a+y/b+z/c=1',ans:'1/8'},
+  {type:'type7',level:'medium',marks:4,q:'Evaluate ∭(x²y²+y²z²+x²z²)dxdydz throughout sphere x²+y²+z²=a²',ans:'4πa⁷/35'},
+  {type:'type7',level:'hard',marks:5,q:'Evaluate ∭dxdydz/(1+x+y+z)³ throughout tetrahedron x=0,y=0,z=0, x+y+z=1',ans:'1/2·(log 2 - 5/8)'},
+  {type:'type7',level:'hard',marks:5,q:'Evaluate ∭√(x²+y²) dxdydz where V is bounded by x²+y²=z², z>0, z=1',ans:'π/6'},
+  {type:'type7',level:'hard',marks:5,q:'Evaluate ∭z² dxdydz over cylinder x²+y²=a² and elliptical paraboloid x²+y²=z, z=0',ans:'πa⁸/12'},
+  {type:'type7',level:'medium',marks:4,q:'Evaluate ∭z²dxdydz over volume common to sphere x²+y²+z²=a² and cylinder x²+y²=ax',ans:'2πa⁵/15'},
+  {type:'type7',level:'easy',marks:4,q:'Evaluate ∭(x²+y²)dxdydz over paraboloid x²+y²=3z and plane z=3',ans:'81π/2'},
+  // TYPE VIII
+  {type:'type8',level:'medium',marks:4,q:'Evaluate ∭dxdydz/(1+x²+y²+z²)² over entire positive octant',ans:'π²/8'},
+  {type:'type8',level:'hard',marks:5,q:'Evaluate ∭z²/(x²+y²+z²)dxdydz where V is sphere x²+y²+z²=z',ans:'π/9'},
+  {type:'type8',level:'easy',marks:4,q:'Evaluate ∭xyz dxdydz over sphere x²+y²+z²=4 in positive octant',ans:'4/3'},
+  {type:'type8',level:'medium',marks:4,q:'Evaluate ∭√(1-x²/a²-y²/b²-z²/c²) dxdydz throughout ellipsoid',ans:'abcπ²/4'},
+  {type:'type8',level:'medium',marks:4,q:'Evaluate ∭dxdydz/√(1-x²-y²-z²) over sphere x²+y²+z²=1 (positive octant)',ans:'π²/8'},
+  {type:'type8',level:'hard',marks:5,q:'Evaluate ∭dxdydz/(x²+y²+z²)^(3/2) where V is between spheres r=a and r=b (b>a)',ans:'4π·log(b/a)'},
+  // TYPE IX
+  {type:'type9',level:'easy',marks:4,q:'Find volume of paraboloid x²+y²=4z cut off by plane z=4',ans:'32π'},
+  {type:'type9',level:'easy',marks:4,q:'Find volume of region bounded by z=x²+y² and z=2x',ans:'π/2'},
+  {type:'type9',level:'hard',marks:5,q:'Find volume enclosed by cone z=√(x²+y²) and paraboloid z=x²+y²',ans:'π/6'},
+  {type:'type9',level:'hard',marks:5,q:'Find volume enclosed between cylinders x²+y²=2ax and z²=2ax',ans:'128a³/15'},
+  {type:'type9',level:'hard',marks:5,q:'Find volume common to cylinders x²+y²=a², x²+z²=a²',ans:'16a³/3'},
+  {type:'type9',level:'medium',marks:4,q:'Find volume of cylinder x²+y²=2ax between paraboloid x²+y²=2az and XY-plane',ans:'3πa³/4'},
+  {type:'type9',level:'medium',marks:4,q:'Find volume bounded by paraboloid x²+y²=az, cylinder x²+y²=2ay, plane z=0',ans:'3πa³/2'},
+  {type:'type9',level:'hard',marks:5,q:'Find volume of solid cut from sphere x²+y²+z²=a² by cylinder x²+y²=ax',ans:'2πa³/3'},
+  {type:'type9',level:'medium',marks:4,q:'Find volume cut from sphere x²+y²+z²=a² by cone x²+y²=z²',ans:'2πa³/3·(1-1/√2)'},
+  {type:'type9',level:'hard',marks:5,q:'Find volume bounded by sphere x²+y²+z²=4 and paraboloid x²+y²=3z',ans:'9π/6... = 9π/6'},
+  {type:'type9',level:'medium',marks:4,q:'Find volume bounded by cylinder x²+y²=4 and planes y+z=4 and z=0',ans:'16π'},
+  {type:'type9',level:'hard',marks:5,q:'Find volume bounded by cylinders y²=x, x²=y and planes z=0, x+y+z=2',ans:'11/30'},
+  {type:'type9',level:'hard',marks:5,q:'Find volume cut from paraboloid x²+y²/4+z=1 by plane z=0',ans:'π'},
+  {type:'type9',level:'medium',marks:4,q:'Find volume of tetrahedron bounded by coordinate planes and x/a+y/b+z/c=1',ans:'abc/6'},
+  {type:'type9',level:'hard',marks:5,q:'Find volume bounded by paraboloid x²+y²=2z and cylinder x²+y²=4',ans:'4π'},
+  {type:'type9',level:'hard',marks:5,q:'Find volume bounded by z=4-x²-y² and the XY-plane',ans:'8π'},
+];
+
+let activeTypeFilters=new Set(['type1','type2','type3','type4','type5','type6','type7','type8','type9']);
+let activeLevelFilter='all';
+let qbankInitDone=false;
+
+function initQBank(){
+  if(qbankInitDone)return; qbankInitDone=true;
+  renderQBank();
+}
+function filterQ(type,el){
+  if(type==='all'){activeTypeFilters=new Set(['type1','type2','type3','type4','type5','type6','type7','type8','type9']);}
+  else{if(activeTypeFilters.has(type)){activeTypeFilters.delete(type);}else{activeTypeFilters.add(type);}}
+  renderQBank();
+}
+function filterLevel(level,el){
+  activeLevelFilter=activeLevelFilter===level?'all':level;
+  renderQBank();
+}
+function renderQBank(){
+  const list=document.getElementById('qbank-list');
+  if(!list)return;
+  const typeLabels={type1:'Type I',type2:'Type II',type3:'Type III',type4:'Type IV',type5:'Type V',type6:'Type VI',type7:'Type VII',type8:'Type VIII',type9:'Type IX'};
+  const filtered=qbankData.filter(q=>activeTypeFilters.has(q.type)&&(activeLevelFilter==='all'||q.level===activeLevelFilter));
+  list.innerHTML=filtered.map((q,i)=>`
+    <div class="q-item">
+      <div class="q-num">${(i+1).toString().padStart(2,'0')}</div>
+      <div class="q-content">
+        <div class="q-text">${q.q}</div>
+        <div class="q-meta">
+          <span class="type-badge">${typeLabels[q.type]}</span>
+          <span class="level-dot level-${q.level==='hard'?'hard':q.level==='medium'?'medium':'easy'}"></span>
+          <span style="font-size:11px;color:var(--muted)">${q.level.charAt(0).toUpperCase()+q.level.slice(1)}</span>
+          <span style="font-size:11px;color:var(--muted)">${q.marks}M</span>
+          <span class="q-ans ${q.level==='hard'?'hard':q.level==='medium'?'medium':'easy'}">Ans: ${q.ans}</span>
+        </div>
+      </div>
+    </div>
+  `).join('')||'<div style="color:var(--muted);padding:20px;text-align:center">No questions match the selected filters.</div>';
+}
+
+/* ════════════════════════════════════════════
+   QUIZ DATA
+════════════════════════════════════════════ */
+const pretestQs = [
+  {q:'What is the geometric interpretation of ∬_R f(x,y) dA?',opts:['Area of region R','Volume under surface z=f(x,y) above R','Perimeter of R','Length of curve f(x,y)'],ans:1},
+  {q:'For double integral with constant limits, which integral is evaluated first?',opts:['Outer integral','Inner integral','Both simultaneously','Neither — use substitution'],ans:1},
+  {q:'When converting ∬ f(x,y) dx dy to polar, the Jacobian is:',opts:['1','r','r²','1/r'],ans:1},
+  {q:'The area of region R using double integral is:',opts:['∬_R f(x,y) dA','∬_R x dA','∬_R 1 dA (= ∬_R dA)','∬_R (x+y) dA'],ans:2},
+  {q:'For triple integral in cylindrical coordinates, dV equals:',opts:['dr dθ dz','r dr dθ dz','r² dr dθ dz','dr dθ dz / r'],ans:1},
+];
+const posttestQs = [
+  {q:'Evaluate ∫₀¹∫₀^x e^(y/x) dx dy',opts:['(e-1)/2','(e+1)/2','e-1','1/2'],ans:0},
+  {q:'The area enclosed by parabola y=x² and line y=2x+3 is:',opts:['16/3','32/3','8/3','64/3'],ans:1},
+  {q:'In spherical polar coordinates, dV equals:',opts:['ρ sinφ dρ dφ dθ','ρ² sinφ dρ dφ dθ','ρ² dρ dφ dθ','ρ sinφ dρ dθ dφ'],ans:1},
+  {q:'Volume of paraboloid x²+y²=4z cut by z=4 is:',opts:['16π','32π','8π','64π'],ans:1},
+  {q:'∭ dV over tetrahedron x/a+y/b+z/c=1 (x,y,z≥0) equals:',opts:['abc','abc/2','abc/6','abc/24'],ans:2},
+];
+
+function initPretest(){if(document.getElementById('pretest-questions').innerHTML!=='')return;renderQuiz('pretest',pretestQs);}
+function initPosttest(){if(document.getElementById('posttest-questions').innerHTML!=='')return;renderQuiz('posttest',posttestQs);}
+
+function renderQuiz(id,qs){
+  const container=document.getElementById(id+'-questions');
+  container.innerHTML=qs.map((q,qi)=>`
+    <div class="quiz-q">
+      <div class="q-text"><strong>Q${qi+1}.</strong> ${q.q}</div>
+      ${q.opts.map((o,oi)=>`
+        <label class="quiz-option" id="opt-${id}-${qi}-${oi}">
+          <input type="radio" name="${id}-q${qi}" value="${oi}"> ${o}
+        </label>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+function gradeQuiz(id){
+  const qs=id==='pretest'?pretestQs:posttestQs;
+  let score=0;
+  qs.forEach((q,qi)=>{
+    const sel=document.querySelector(`input[name="${id}-q${qi}"]:checked`);
+    const val=sel?parseInt(sel.value):-1;
+    q.opts.forEach((_,oi)=>{
+      const el=document.getElementById(`opt-${id}-${qi}-${oi}`);
+      el.classList.remove('correct','wrong');
+      if(oi===q.ans) el.classList.add('correct');
+      else if(oi===val&&val!==q.ans) el.classList.add('wrong');
+    });
+    if(val===q.ans) score++;
+  });
+  const result=document.getElementById(id+'-result');
+  const pct=Math.round(score/qs.length*100);
+  result.style.display='block';
+  result.innerHTML=`
+    <div class="result-label">Your Score</div>
+    <div class="result-value">${score}/${qs.length} — ${pct}%</div>
+    <div class="progress-bar" style="margin-top:12px"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="result-steps" style="margin-top:12px">
+      <div class="step">${pct>=80?'🎉 Excellent! You are well-prepared for this unit.':pct>=60?'👍 Good performance! Review the topics you missed.':'📚 Review the theory section before proceeding to simulations.'}</div>
+    </div>
+  `;
+}
+
+function submitFeedback(){
+  document.getElementById('fb-thanks').style.display='block';
+}
+
+/* Init */
+initDouble();
+</script>
+</body>
+</html>
